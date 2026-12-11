@@ -4,8 +4,8 @@
   "description": "Assignment planner that helps college students decide what to work on next",
   "main": "index.js",
   "scripts": {
-  "start": "node src/server.js",
-  "test": "jest"
+    "start": "node src/server.js",
+    "test": "jest"
   },
   "repository": {
     "type": "git",
@@ -20,8 +20,11 @@
   },
   "homepage": "https://github.com/jverde9544/DueTmr#readme",
   "dependencies": {
+    "bcrypt": "^6.0.0",
+    "connect-pg-simple": "^10.0.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "express-session": "^1.19.0",
     "pg": "^8.23.1"
   },
   "devDependencies": {

@@ -1,0 +1,39 @@
+// REPOSITORY PATTERN
+// This is the only file that knows how users are stored (SQL).
+// Services call these methods and never write SQL, so the rules in the
+// service can be unit tested with a fake repository and no database.
+
+const UNIQUE_VIOLATION = '23505';
+
+function createUserRepository(db) {
+  return {
+    // Returns the new user, or null if the email is already taken.
+    async create(email, passwordHash) {
+      try {
+        const result = await db.query(
+          'INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email',
+          [email, passwordHash]
+        );
+        return result.rows[0];
+      } catch (error) {
+        if (error.code === UNIQUE_VIOLATION) return null;
+        throw error;
+      }
+    },
+
+    async findByEmail(email) {
+      const result = await db.query(
+        'SELECT id, email, password_hash FROM users WHERE email = $1',
+        [email]
+      );
+      return result.rows[0] || null;
+    },
+
+    async findById(id) {
+      const result = await db.query('SELECT id, email FROM users WHERE id = $1', [id]);
+      return result.rows[0] || null;
+    },
+  };
+}
+
+module.exports = createUserRepository;

@@ -4,9 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DueTmr</title>
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <h1>DueTmr</h1>
-  <p>What should I do next?</p>
+  <main>
+    <h1>DueTmr</h1>
+    <p class="tagline">What should I do next?</p>
+
+    <h2 id="form-title">Log in</h2>
+    <form id="auth-form" novalidate>
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required>
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+
+      <p id="error" class="error" role="alert"></p>
+      <button id="submit" type="submit">Log in</button>
+    </form>
+    <button id="toggle" class="link" type="button">New here? Create an account</button>
+  </main>
+  <script src="/auth.js"></script>
 </body>
 </html>
