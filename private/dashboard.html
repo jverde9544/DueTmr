@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard - DueTmr</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main>
+    <h1>Dashboard</h1>
+    <p id="welcome">Loading...</p>
+    <p>Your courses and assignments will appear here.</p>
+    <button id="logout" type="button">Log out</button>
+  </main>
+  <script>
+    fetch('/api/me')
+      .then((response) => {
+        if (!response.ok) { window.location.href = '/'; return null; }
+        return response.json();
+      })
+      .then((data) => {
+        if (data) document.getElementById('welcome').textContent = 'Logged in as ' + data.user.email;
+      });
+
+    document.getElementById('logout').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/';
+    });
+  </script>
+</body>
+</html>
