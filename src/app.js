@@ -21,6 +21,9 @@ const { createReminderService } = require('./services/reminderService');
 const { createMailer } = require('./notifications/mailers');
 const createInternalRoutes = require('./routes/internalRoutes');
 const { requireAuthPage } = require('./middleware/requireAuth');
+const requestId = require('./middleware/requestId');
+const { notFound, errorHandler } = require('./middleware/errorHandlers');
+const logger = require('./logger');
 
 function createApp(db, options = {}) {
   const userRepository = options.userRepository || createUserRepository(db);
@@ -39,7 +42,8 @@ function createApp(db, options = {}) {
 
   const app = express();
   app.set('trust proxy', 1); // Render sits behind a proxy that handles HTTPS
-  app.use(express.json());
+  app.use(requestId);
+  app.use(express.json({ limit: '20kb' })); // far more than any form here sends
 
   // Sessions are kept in the database (options.sessionStore), not in server
   // memory, so more server instances can be added later.
@@ -64,7 +68,7 @@ function createApp(db, options = {}) {
         uptimeSeconds: Math.round(process.uptime()),
       });
     } catch (error) {
-      console.error('Health check failed:', error.message);
+      logger.error('Health check failed', { requestId: req.id, error: error.message });
       res.status(503).json({ status: 'error', database: 'unavailable' });
     }
   });
@@ -88,6 +92,10 @@ function createApp(db, options = {}) {
   app.get('/assignments', requireAuthPage, (req, res) => {
     res.sendFile(path.join(__dirname, '..', 'private', 'assignments.html'));
   });
+
+  // Must come last: anything not handled above ends up here (DUET-10).
+  app.use(notFound);
+  app.use(errorHandler);
 
   return app;
 }

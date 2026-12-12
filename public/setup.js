@@ -21,19 +21,7 @@ const continueHint = document.getElementById('continue-hint');
 let courses = [];
 let editingId = null;
 
-// Calls the API. Sends the visitor to the login page if the session ended.
-async function api(path, method = 'GET', body) {
-  const response = await fetch(path, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (response.status === 401) {
-    window.location.href = '/';
-    return { ok: false, data: {} };
-  }
-  return { ok: response.ok, data: await response.json() };
-}
+// api() comes from /api.js, loaded before this script.
 
 // ---------- Courses ----------
 function renderCourses() {
