@@ -1,9 +1,12 @@
 // Errors the user should see. "status" is the HTTP status code to send.
+// "fields" (optional) maps a form field name to its own message, so the page
+// can show each message beside the right field.
 class AppError extends Error {
-  constructor(message, status) {
+  constructor(message, status, fields) {
     super(message);
     this.name = 'AppError';
     this.status = status;
+    this.fields = fields;
   }
 }
 

@@ -29,3 +29,20 @@ ul.courses button { margin: 0; padding: 6px 10px; font-size: .9rem; }
 .status { color: #1c7c3a; min-height: 1.2em; margin: 12px 0 0; }
 .nav { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
 a.button { display: inline-block; padding: 10px 16px; border-radius: 6px; background: #e8ecf5; color: #1b2430; text-decoration: none; }
+
+/* Assignments page */
+.field-error { color: #b00020; margin: 4px 0 0; min-height: 1.1em; font-size: .9rem; }
+input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #b00020; }
+select { width: 100%; padding: 10px; font-size: 1rem; border: 1px solid #9aa5b5; border-radius: 6px; background: #fff; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; }
+.form-grid .full { grid-column: 1 / -1; }
+ul.assignments { list-style: none; padding: 0; margin: 12px 0; }
+ul.assignments li { padding: 12px 0; border-bottom: 1px solid #e3e7ef; }
+ul.assignments .top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+ul.assignments .title { font-weight: 600; flex: 1 1 140px; overflow-wrap: anywhere; }
+ul.assignments .meta { color: #566274; font-size: .9rem; margin: 4px 0 8px; }
+ul.assignments .badge { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; }
+ul.assignments .badge .swatch { width: 10px; height: 10px; border-radius: 50%; }
+ul.assignments .actions { display: flex; gap: 8px; }
+ul.assignments .actions button { margin: 0; padding: 6px 10px; font-size: .9rem; }
+.empty { color: #566274; }

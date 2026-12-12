@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assignments - DueTmr</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="wide">
+    <h1>Assignments</h1>
+    <p><a href="/dashboard">&larr; Back to dashboard</a></p>
+
+    <p id="no-courses" class="hint" hidden>
+      You need a course before you can add an assignment.
+      <a href="/setup">Add a course</a>
+    </p>
+
+    <section aria-labelledby="form-title">
+      <h2 id="form-title">Add an assignment</h2>
+      <form id="assignment-form" novalidate>
+        <div class="form-grid">
+          <div class="full">
+            <label for="title">Title</label>
+            <input id="title" type="text" maxlength="100" aria-describedby="title-error">
+            <p id="title-error" class="field-error" role="alert"></p>
+          </div>
+
+          <div class="full">
+            <label for="courseId">Course</label>
+            <select id="courseId" aria-describedby="courseId-error"></select>
+            <p id="courseId-error" class="field-error" role="alert"></p>
+          </div>
+
+          <div class="full">
+            <label for="dueAt">Due date and time</label>
+            <input id="dueAt" type="datetime-local" aria-describedby="dueAt-error">
+            <p id="dueAt-error" class="field-error" role="alert"></p>
+          </div>
+
+          <div>
+            <label for="estHours">Estimated hours</label>
+            <input id="estHours" type="number" min="0.25" max="200" step="0.25" inputmode="decimal" aria-describedby="estHours-error">
+            <p id="estHours-error" class="field-error" role="alert"></p>
+          </div>
+
+          <div>
+            <label for="weight">Grade weight % (optional)</label>
+            <input id="weight" type="number" min="0" max="100" step="any" inputmode="decimal" aria-describedby="weight-error">
+            <p id="weight-error" class="field-error" role="alert"></p>
+          </div>
+        </div>
+
+        <p id="form-error" class="error" role="alert"></p>
+        <div class="row">
+          <button id="submit" type="submit">Add assignment</button>
+          <button id="cancel" type="button" class="secondary" hidden>Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="list-title">
+      <h2 id="list-title">Your assignments</h2>
+      <p id="empty" class="empty" hidden>No assignments yet.</p>
+      <ul id="assignment-list" class="assignments"></ul>
+    </section>
+  </main>
+  <script src="/assignments.js"></script>
+</body>
+</html>
