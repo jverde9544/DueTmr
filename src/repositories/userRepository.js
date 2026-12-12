@@ -33,6 +33,19 @@ function createUserRepository(db) {
       const result = await db.query('SELECT id, email FROM users WHERE id = $1', [id]);
       return result.rows[0] || null;
     },
+
+    async getStudyHours(id) {
+      const result = await db.query('SELECT study_hours FROM users WHERE id = $1', [id]);
+      return result.rows[0] ? result.rows[0].study_hours : null;
+    },
+
+    async updateStudyHours(id, hours) {
+      const result = await db.query(
+        'UPDATE users SET study_hours = $2 WHERE id = $1 RETURNING study_hours',
+        [id, JSON.stringify(hours)]
+      );
+      return result.rows[0] ? result.rows[0].study_hours : null;
+    },
   };
 }
 
