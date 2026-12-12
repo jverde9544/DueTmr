@@ -6,7 +6,7 @@ function createFakeUserRepository() {
       if (users.some((user) => user.email === email)) return null;
       const user = { id: users.length + 1, email, password_hash: passwordHash,
         study_hours: { mon: 2, tue: 2, wed: 2, thu: 2, fri: 2, sat: 0, sun: 0 },
-        preferences: { rankingMethod: 'deadline', timeZone: 'UTC' } };
+        preferences: { rankingMethod: 'deadline', timeZone: 'UTC', remindersOn: true } };
       users.push(user);
       return { id: user.id, email: user.email };
     },

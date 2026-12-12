@@ -15,6 +15,10 @@ async function start() {
   const app = createApp(db, {
     sessionSecret: process.env.SESSION_SECRET,
     sessionStore: new PgSession({ pool: db, createTableIfMissing: true }),
+    // Protects POST /internal/reminders (DUET-8). Without it the job is off.
+    cronSecret: process.env.CRON_SECRET,
+    // Used for links in reminder emails. Render sets RENDER_EXTERNAL_URL.
+    appUrl: process.env.APP_URL || process.env.RENDER_EXTERNAL_URL,
   });
 
   const port = process.env.PORT || 3000;

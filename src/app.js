@@ -16,6 +16,10 @@ const { createAssignmentService } = require('./services/assignmentService');
 const createAssignmentRoutes = require('./routes/assignmentRoutes');
 const { createDashboardService } = require('./services/dashboardService');
 const createDashboardRoutes = require('./routes/dashboardRoutes');
+const createReminderRepository = require('./repositories/reminderRepository');
+const { createReminderService } = require('./services/reminderService');
+const { createMailer } = require('./notifications/mailers');
+const createInternalRoutes = require('./routes/internalRoutes');
 const { requireAuthPage } = require('./middleware/requireAuth');
 
 function createApp(db, options = {}) {
@@ -27,6 +31,11 @@ function createApp(db, options = {}) {
   const assignmentRepository = options.assignmentRepository || createAssignmentRepository(db);
   const assignmentService = createAssignmentService(assignmentRepository, { now: options.now });
   const dashboardService = createDashboardService(assignmentService, userRepository, { now: options.now });
+  const reminderService = createReminderService(
+    options.reminderRepository || createReminderRepository(db),
+    options.mailer || createMailer(),
+    { now: options.now, appUrl: options.appUrl }
+  );
 
   const app = express();
   app.set('trust proxy', 1); // Render sits behind a proxy that handles HTTPS
@@ -59,6 +68,7 @@ function createApp(db, options = {}) {
   app.use('/api/settings', createSettingsRoutes(settingsService));
   app.use('/api/assignments', createAssignmentRoutes(assignmentService));
   app.use('/api/dashboard', createDashboardRoutes(dashboardService));
+  app.use('/internal', createInternalRoutes(reminderService, { cronSecret: options.cronSecret }));
 
   // Private page: only served to logged-in users.
   app.get('/dashboard', requireAuthPage, (req, res) => {

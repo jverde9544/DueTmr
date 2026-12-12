@@ -51,6 +51,11 @@ function validatePreferences(input) {
     else fields.timeZone = 'Unknown time zone.';
   }
 
+  if (body.remindersOn !== undefined) {
+    if (typeof body.remindersOn === 'boolean') clean.remindersOn = body.remindersOn;
+    else fields.remindersOn = 'Choose on or off.';
+  }
+
   if (Object.keys(fields).length > 0) throw new AppError('Please fix the highlighted fields.', 400, fields);
   if (Object.keys(clean).length === 0) throw new AppError('Nothing to update.', 400);
   return clean;
