@@ -21,6 +21,20 @@ function createAssignmentRoutes(assignmentService) {
     res.json({ assignment });
   }));
 
+  router.post('/:id/progress', handle(async (req, res) => {
+    const hours = req.body && req.body.hours;
+    const assignment = await assignmentService.logProgress(req.session.userId, req.params.id, hours);
+    res.json({ assignment });
+  }));
+
+  router.post('/:id/complete', handle(async (req, res) => {
+    res.json({ assignment: await assignmentService.complete(req.session.userId, req.params.id) });
+  }));
+
+  router.post('/:id/reopen', handle(async (req, res) => {
+    res.json({ assignment: await assignmentService.reopen(req.session.userId, req.params.id) });
+  }));
+
   router.delete('/:id', handle(async (req, res) => {
     await assignmentService.remove(req.session.userId, req.params.id);
     res.json({ ok: true });

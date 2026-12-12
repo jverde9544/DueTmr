@@ -179,6 +179,7 @@ function renderList() {
     meta.className = 'meta';
     const parts = [`Due ${formatDue(assignment.dueAt)}`, `${assignment.estHours} h estimated`];
     if (assignment.weight !== null) parts.push(`${assignment.weight}% of grade`);
+    if (assignment.completedAt) parts.push('Completed');
     meta.textContent = parts.join(' · ');
 
     const actions = document.createElement('div');

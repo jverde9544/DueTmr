@@ -7,48 +7,29 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <main>
+  <main class="wide">
     <h1>Dashboard</h1>
     <p id="welcome">Loading...</p>
-    <ul id="course-list" class="courses"></ul>
-    <p>Your assignments will appear here.</p>
     <div class="nav">
       <a class="button" href="/assignments">Manage assignments</a>
       <a class="button" href="/setup">Edit courses and hours</a>
       <button id="logout" type="button">Log out</button>
     </div>
+
+    <section aria-labelledby="open-title">
+      <h2 id="open-title">Open assignments</h2>
+      <p id="open-empty" class="empty" hidden>
+        Nothing open. <a href="/assignments">Add an assignment</a>
+      </p>
+      <ul id="open-list" class="work"></ul>
+    </section>
+
+    <section aria-labelledby="done-title">
+      <h2 id="done-title">Completed</h2>
+      <p id="done-empty" class="empty" hidden>No completed assignments yet.</p>
+      <ul id="done-list" class="work"></ul>
+    </section>
   </main>
-  <script>
-    async function load() {
-      const me = await fetch('/api/me');
-      if (!me.ok) { window.location.href = '/'; return; }
-      const { user } = await me.json();
-      document.getElementById('welcome').textContent = 'Logged in as ' + user.email;
-
-      // New students are guided to add their first course.
-      const response = await fetch('/api/courses');
-      const { courses } = await response.json();
-      if (courses.length === 0) { window.location.href = '/setup'; return; }
-
-      const list = document.getElementById('course-list');
-      for (const course of courses) {
-        const item = document.createElement('li');
-        const swatch = document.createElement('span');
-        swatch.className = 'swatch';
-        swatch.style.background = course.color;
-        const name = document.createElement('span');
-        name.className = 'name';
-        name.textContent = course.name;
-        item.append(swatch, name);
-        list.append(item);
-      }
-    }
-    load();
-
-    document.getElementById('logout').addEventListener('click', async () => {
-      await fetch('/api/logout', { method: 'POST' });
-      window.location.href = '/';
-    });
-  </script>
+  <script src="/dashboard.js"></script>
 </body>
 </html>

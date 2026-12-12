@@ -39,6 +39,18 @@ function createFakeAssignmentRepository(courseRepository) {
       Object.assign(found, data);
       return view(found);
     },
+    async addProgress(userId, id, hours) {
+      const found = assignments.find((a) => a.id === id && a.userId === userId);
+      if (!found || found.completedAt) return null;
+      found.doneHours += hours;
+      return view(found);
+    },
+    async setCompleted(userId, id, completed) {
+      const found = assignments.find((a) => a.id === id && a.userId === userId);
+      if (!found) return null;
+      found.completedAt = completed ? found.completedAt || new Date().toISOString() : null;
+      return view(found);
+    },
     async remove(userId, id) {
       const index = assignments.findIndex((a) => a.id === id && a.userId === userId);
       if (index === -1) return false;
