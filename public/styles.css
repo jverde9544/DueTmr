@@ -85,3 +85,10 @@ ol.plan .swatch { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 ol.plan .task-title { flex: 1; overflow-wrap: anywhere; }
 ol.plan .task-hours { font-variant-numeric: tabular-nums; }
 ol.plan .empty { margin: 4px 0 0; font-size: .9rem; }
+
+/* Overload warnings (DUET-7) */
+.warnings { border: 1px solid #b35c00; background: #fff6ea; border-radius: 8px; padding: 8px 12px; margin: 16px 0; }
+.warnings h2 { margin-top: 4px; font-size: 1.1rem; color: #7a3e00; }
+.warnings ul { margin: 8px 0; padding-left: 20px; }
+.warnings li { margin-bottom: 4px; overflow-wrap: anywhere; }
+ul.work .tag.short { background: #b35c00; color: #fff; }

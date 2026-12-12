@@ -157,3 +157,57 @@ describe('weekly plan through the API', () => {
     expect(plan.reduce((sum, day) => sum + day.plannedHours, 0)).toBe(1);
   });
 });
+
+describe('overload warnings through the API', () => {
+  test('work that will not fit is flagged with the hours short, and clears once it fits', async () => {
+    const userRepository = createFakeUserRepository();
+    const courseRepository = createFakeCourseRepository();
+    const app = createApp({ query: async () => {} }, {
+      userRepository,
+      authService: createAuthService(userRepository, { saltRounds: 4 }),
+      courseRepository,
+      assignmentRepository: createFakeAssignmentRepository(courseRepository),
+      now: () => new Date('2026-12-11T12:00:00.000Z'), // a Friday
+    });
+    const agent = request.agent(app);
+    await agent.post('/api/register').send({ email: 'a@example.com', password: 'secret123' });
+    const courseId = (await agent.post('/api/courses').send({ name: 'Biology' })).body.course.id;
+    // Default hours: 2 h on weekdays, none at the weekend. Due Monday night:
+    // only Friday and Monday are free, 4 h for 6 h of work.
+    const { body } = await agent.post('/api/assignments').send({
+      title: 'Report', courseId, dueAt: '2026-12-14T23:00:00.000Z', estHours: 6,
+    });
+    const id = body.assignment.id;
+
+    let dashboard = (await agent.get('/api/dashboard')).body;
+    expect(dashboard.warnings).toEqual([expect.objectContaining({ assignmentId: id, shortHours: 2, overdue: false })]);
+    expect(dashboard.open[0].shortHours).toBe(2);
+
+    await agent.post(`/api/assignments/${id}/progress`).send({ hours: 2 });
+    dashboard = (await agent.get('/api/dashboard')).body;
+    expect(dashboard.warnings).toEqual([]);
+    expect(dashboard.open[0].shortHours).toBe(0);
+  });
+
+  test('more study hours also clear the warning', async () => {
+    const userRepository = createFakeUserRepository();
+    const courseRepository = createFakeCourseRepository();
+    const app = createApp({ query: async () => {} }, {
+      userRepository,
+      authService: createAuthService(userRepository, { saltRounds: 4 }),
+      courseRepository,
+      assignmentRepository: createFakeAssignmentRepository(courseRepository),
+      now: () => new Date('2026-12-11T12:00:00.000Z'),
+    });
+    const agent = request.agent(app);
+    await agent.post('/api/register').send({ email: 'a@example.com', password: 'secret123' });
+    const courseId = (await agent.post('/api/courses').send({ name: 'Biology' })).body.course.id;
+    await agent.post('/api/assignments').send({
+      title: 'Report', courseId, dueAt: '2026-12-14T23:00:00.000Z', estHours: 6,
+    });
+    expect((await agent.get('/api/dashboard')).body.warnings).toHaveLength(1);
+
+    await agent.put('/api/settings/hours').send({ hours: { mon: 2, tue: 2, wed: 2, thu: 2, fri: 2, sat: 1, sun: 1 } });
+    expect((await agent.get('/api/dashboard')).body.warnings).toEqual([]);
+  });
+});

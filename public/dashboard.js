@@ -6,6 +6,8 @@ const openList = document.getElementById('open-list');
 const doneList = document.getElementById('done-list');
 const openEmpty = document.getElementById('open-empty');
 const planList = document.getElementById('plan');
+const warningsBox = document.getElementById('warnings');
+const warningList = document.getElementById('warning-list');
 const doneEmpty = document.getElementById('done-empty');
 
 // Calls the API. Sends the visitor to the login page if the session ended.
@@ -77,6 +79,11 @@ function openItem(assignment) {
     const tag = document.createElement('span');
     tag.className = 'tag late';
     tag.textContent = 'Overdue';
+    top.append(tag);
+  } else if (assignment.shortHours > 0) {
+    const tag = document.createElement('span');
+    tag.className = 'tag short';
+    tag.textContent = `${assignment.shortHours} h short`;
     top.append(tag);
   }
   top.append(courseBadge(assignment));
@@ -217,7 +224,27 @@ function planDay(day, index) {
   return item;
 }
 
-function render({ open, completed, plan }) {
+// ---------- Overload warnings (DUET-7) ----------
+function warningItem(warning) {
+  const item = document.createElement('li');
+  const title = document.createElement('strong');
+  title.textContent = warning.title;
+  const text = document.createElement('span');
+  text.textContent = warning.overdue
+    ? ` is overdue with ${warning.shortHours} h of work left.`
+    : ` needs ${warning.shortHours} h more than you have before it is due ${formatDate(warning.dueAt)}.`;
+  item.append(title, text);
+  return item;
+}
+
+// The banner disappears on its own once the plan fits again.
+function renderWarnings(warnings) {
+  warningList.replaceChildren(...warnings.map(warningItem));
+  warningsBox.hidden = warnings.length === 0;
+}
+
+function render({ open, completed, plan, warnings }) {
+  renderWarnings(warnings);
   planList.replaceChildren(...plan.map(planDay));
   openList.replaceChildren(...open.map(openItem));
   doneList.replaceChildren(...completed.map(doneItem));
