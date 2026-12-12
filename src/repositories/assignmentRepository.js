@@ -51,7 +51,11 @@ function createAssignmentRepository(db) {
       const result = await db.query(
         `UPDATE assignments a
          SET course_id = c.id, title = $4::text, due_at = $5::timestamptz,
-             est_hours = $6::float8, weight = $7::float8
+             est_hours = $6::float8, weight = $7::float8,
+             -- A new due date gets a new reminder (DUET-8). On the right of
+             -- "=", a.due_at is still the old value.
+             reminder_sent_at = CASE WHEN a.due_at = $5::timestamptz
+                                     THEN a.reminder_sent_at ELSE NULL END
          FROM courses c
          WHERE a.id = $2 AND c.id = $3 AND c.user_id = $1
            AND a.course_id IN (SELECT id FROM courses WHERE user_id = $1)

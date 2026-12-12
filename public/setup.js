@@ -176,16 +176,36 @@ hoursForm.addEventListener('submit', async (event) => {
   hoursStatus.textContent = 'Hours saved.';
 });
 
+// ---------- Reminders (DUET-8) ----------
+const remindersBox = document.getElementById('reminders-on');
+const remindersError = document.getElementById('reminders-error');
+const remindersStatus = document.getElementById('reminders-status');
+
+remindersBox.addEventListener('change', async () => {
+  remindersError.textContent = '';
+  remindersStatus.textContent = '';
+  const wanted = remindersBox.checked;
+  const { ok, data } = await api('/api/settings/preferences', 'PUT', { remindersOn: wanted });
+  if (!ok) {
+    remindersBox.checked = !wanted; // put the box back the way it was
+    remindersError.textContent = data.error || 'Could not save your reminder setting.';
+    return;
+  }
+  remindersStatus.textContent = data.preferences.remindersOn ? 'Reminders are on.' : 'Reminders are off.';
+});
+
 continueButton.addEventListener('click', () => {
   window.location.href = '/dashboard';
 });
 
 // ---------- Start ----------
 async function start() {
-  const [coursesResult, hoursResult] = await Promise.all([
+  const [coursesResult, hoursResult, preferencesResult] = await Promise.all([
     api('/api/courses'),
     api('/api/settings/hours'),
+    api('/api/settings/preferences'),
   ]);
+  if (preferencesResult.ok) remindersBox.checked = preferencesResult.data.preferences.remindersOn;
   courses = coursesResult.data.courses || [];
   renderCourses();
   if (hoursResult.data.hours) renderHours(hoursResult.data.hours);

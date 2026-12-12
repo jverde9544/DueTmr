@@ -54,6 +54,15 @@ async function initSchema(db) {
     )
   `);
   await db.query('CREATE INDEX IF NOT EXISTS assignments_course_idx ON assignments (course_id)');
+
+  // When the deadline reminder email was sent (DUET-8). NULL = not sent yet.
+  // It is cleared when the due date changes, so a moved deadline gets a new
+  // reminder.
+  await db.query('ALTER TABLE assignments ADD COLUMN IF NOT EXISTS reminder_sent_at TIMESTAMPTZ');
+  await db.query(`
+    CREATE INDEX IF NOT EXISTS assignments_reminder_idx
+      ON assignments (due_at) WHERE completed_at IS NULL AND reminder_sent_at IS NULL
+  `);
 }
 
 module.exports = initSchema;

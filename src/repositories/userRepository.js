@@ -50,7 +50,8 @@ function createUserRepository(db) {
     // Preferences are stored as columns; the app uses camelCase names.
     async getPreferences(id) {
       const result = await db.query(
-        `SELECT ranking_method AS "rankingMethod", time_zone AS "timeZone"
+        `SELECT ranking_method AS "rankingMethod", time_zone AS "timeZone",
+                reminders_on AS "remindersOn"
          FROM users WHERE id = $1`,
         [id]
       );
@@ -58,14 +59,16 @@ function createUserRepository(db) {
     },
 
     // Only the keys that are present are changed (COALESCE keeps the rest).
-    async updatePreferences(id, { rankingMethod, timeZone }) {
+    async updatePreferences(id, { rankingMethod, timeZone, remindersOn }) {
       const result = await db.query(
         `UPDATE users
          SET ranking_method = COALESCE($2, ranking_method),
-             time_zone      = COALESCE($3, time_zone)
+             time_zone      = COALESCE($3, time_zone),
+             reminders_on   = COALESCE($4, reminders_on)
          WHERE id = $1
-         RETURNING ranking_method AS "rankingMethod", time_zone AS "timeZone"`,
-        [id, rankingMethod ?? null, timeZone ?? null]
+         RETURNING ranking_method AS "rankingMethod", time_zone AS "timeZone",
+                   reminders_on AS "remindersOn"`,
+        [id, rankingMethod ?? null, timeZone ?? null, remindersOn ?? null]
       );
       return result.rows[0] || null;
     },

@@ -211,3 +211,23 @@ describe('overload warnings through the API', () => {
     expect((await agent.get('/api/dashboard')).body.warnings).toEqual([]);
   });
 });
+
+describe('reminder preference', () => {
+  test('reminders start on and can be turned off and on', async () => {
+    const repository = createFakeUserRepository();
+    await repository.create('a@example.com', 'hash');
+    const service = createSettingsService(repository);
+    expect((await service.getPreferences(1)).remindersOn).toBe(true);
+    expect((await service.updatePreferences(1, { remindersOn: false })).remindersOn).toBe(false);
+    expect((await service.updatePreferences(1, { remindersOn: true })).remindersOn).toBe(true);
+  });
+
+  test('only true or false is accepted', async () => {
+    const repository = createFakeUserRepository();
+    await repository.create('a@example.com', 'hash');
+    const service = createSettingsService(repository);
+    await expect(service.updatePreferences(1, { remindersOn: 'no' })).rejects.toMatchObject({
+      status: 400, fields: { remindersOn: expect.any(String) },
+    });
+  });
+});
