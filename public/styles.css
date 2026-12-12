@@ -46,3 +46,21 @@ ul.assignments .badge .swatch { width: 10px; height: 10px; border-radius: 50%; }
 ul.assignments .actions { display: flex; gap: 8px; }
 ul.assignments .actions button { margin: 0; padding: 6px 10px; font-size: .9rem; }
 .empty { color: #566274; }
+
+/* Dashboard */
+ul.work { list-style: none; padding: 0; margin: 12px 0; }
+ul.work > li { padding: 12px; margin-bottom: 10px; border: 1px solid #e3e7ef; border-radius: 8px; }
+ul.work > li.overdue { border-color: #b00020; background: #fdf0f2; }
+ul.work .top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+ul.work .title { font-weight: 600; flex: 1 1 140px; overflow-wrap: anywhere; }
+ul.work .tag { font-size: .8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+ul.work .tag.late { background: #b00020; color: #fff; }
+ul.work .badge { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; }
+ul.work .badge .swatch { width: 10px; height: 10px; border-radius: 50%; }
+ul.work .meta { color: #566274; font-size: .9rem; margin: 4px 0; }
+ul.work progress { width: 100%; height: 10px; }
+ul.work .log { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+ul.work .log input { width: 90px; }
+ul.work .log button, ul.work .actions button { margin: 0; padding: 8px 12px; font-size: .9rem; }
+ul.work .item-error { color: #b00020; min-height: 1.1em; margin: 6px 0 0; font-size: .9rem; }
+.done-title { text-decoration: line-through; color: #566274; }

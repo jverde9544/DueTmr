@@ -89,8 +89,74 @@ function parseId(rawId) {
   return id;
 }
 
-function createAssignmentService(assignmentRepository) {
+const MAX_HOURS_PER_ENTRY = 24;
+
+function parseHoursWorked(raw) {
+  const valid =
+    typeof raw === 'number' && Number.isFinite(raw) &&
+    raw > 0 && raw <= MAX_HOURS_PER_ENTRY && (raw * 4) % 1 === 0;
+  if (!valid) {
+    throw new AppError('Please fix the highlighted fields.', 400, {
+      hours: `Enter hours from 0.25 to ${MAX_HOURS_PER_ENTRY} (in steps of 0.25).`,
+    });
+  }
+  return raw;
+}
+
+// Adds what the dashboard needs: hours still to do, and whether it is late.
+function withProgress(assignment, now) {
+  const remainingHours = Math.max(0, assignment.estHours - assignment.doneHours);
+  const overdue = !assignment.completedAt && new Date(assignment.dueAt) < now;
+  return { ...assignment, remainingHours, overdue };
+}
+
+const byDueDate = (a, b) => new Date(a.dueAt) - new Date(b.dueAt) || a.id - b.id;
+const byNewestCompleted = (a, b) => new Date(b.completedAt) - new Date(a.completedAt) || b.id - a.id;
+
+// "now" can be replaced in tests so overdue checks do not depend on the clock.
+function createAssignmentService(assignmentRepository, { now = () => new Date() } = {}) {
+  async function findOwned(userId, rawId) {
+    const id = parseId(rawId);
+    const assignment = await assignmentRepository.findById(userId, id);
+    if (!assignment) throw new AppError('Assignment not found.', 404);
+    return assignment;
+  }
+
   return {
+    // Open work soonest-due first (overdue items first of all), and the
+    // completed list kept separately.
+    async dashboard(userId) {
+      const all = (await assignmentRepository.listByUser(userId)).map((a) => withProgress(a, now()));
+      return {
+        open: all.filter((a) => !a.completedAt).sort(byDueDate),
+        completed: all.filter((a) => a.completedAt).sort(byNewestCompleted),
+      };
+    },
+
+    // Logging hours reduces the remaining estimate.
+    async logProgress(userId, rawId, rawHours) {
+      const assignment = await findOwned(userId, rawId);
+      const hours = parseHoursWorked(rawHours);
+      if (assignment.completedAt) {
+        throw new AppError('This assignment is complete. Reopen it to log more hours.', 409);
+      }
+      const updated = await assignmentRepository.addProgress(userId, assignment.id, hours);
+      if (!updated) throw new AppError('This assignment is complete. Reopen it to log more hours.', 409);
+      return withProgress(updated, now());
+    },
+
+    async complete(userId, rawId) {
+      const assignment = await findOwned(userId, rawId);
+      const updated = await assignmentRepository.setCompleted(userId, assignment.id, true);
+      return withProgress(updated, now());
+    },
+
+    async reopen(userId, rawId) {
+      const assignment = await findOwned(userId, rawId);
+      const updated = await assignmentRepository.setCompleted(userId, assignment.id, false);
+      return withProgress(updated, now());
+    },
+
     async list(userId) {
       return assignmentRepository.listByUser(userId);
     },

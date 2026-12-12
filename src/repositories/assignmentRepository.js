@@ -61,6 +61,32 @@ function createAssignmentRepository(db) {
       return result.rows[0] ? findById(userId, id) : null;
     },
 
+    // Adds worked hours to an open assignment in one step (no read-then-write).
+    // Returns the updated assignment, or null if it is not open or not this user's.
+    async addProgress(userId, id, hours) {
+      const result = await db.query(
+        `UPDATE assignments SET done_hours = done_hours + $3::float8
+         WHERE id = $2 AND completed_at IS NULL
+           AND course_id IN (SELECT id FROM courses WHERE user_id = $1)
+         RETURNING id`,
+        [userId, id, hours]
+      );
+      return result.rows[0] ? findById(userId, id) : null;
+    },
+
+    // Marks an assignment complete (or reopens it). Completing twice keeps
+    // the first completion time. Returns the assignment, or null if not found.
+    async setCompleted(userId, id, completed) {
+      const result = await db.query(
+        `UPDATE assignments
+         SET completed_at = CASE WHEN $3::boolean THEN COALESCE(completed_at, NOW()) ELSE NULL END
+         WHERE id = $2 AND course_id IN (SELECT id FROM courses WHERE user_id = $1)
+         RETURNING id`,
+        [userId, id, completed]
+      );
+      return result.rows[0] ? findById(userId, id) : null;
+    },
+
     // Returns true if an assignment was deleted.
     async remove(userId, id) {
       const result = await db.query(
