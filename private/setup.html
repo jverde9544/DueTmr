@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up - DueTmr</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="wide">
+    <h1>Set up DueTmr</h1>
+
+    <section aria-labelledby="courses-title">
+      <h2 id="courses-title">1. Your courses</h2>
+      <p class="hint">Add at least one course. You can change these later.</p>
+      <ul id="course-list" class="courses"></ul>
+
+      <form id="course-form" novalidate>
+        <label for="course-name">Course name</label>
+        <div class="row">
+          <input id="course-name" type="text" maxlength="60" required>
+          <input id="course-color" type="color" value="#2457d6" aria-label="Course color">
+          <button id="course-submit" type="submit">Add course</button>
+          <button id="course-cancel" type="button" class="secondary" hidden>Cancel</button>
+        </div>
+        <p id="course-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section aria-labelledby="hours-title">
+      <h2 id="hours-title">2. Hours you can study</h2>
+      <p class="hint">Hours available each day, from 0 to 12.</p>
+      <form id="hours-form" novalidate>
+        <fieldset id="hours-grid" class="hours-grid"></fieldset>
+        <p id="hours-error" class="error" role="alert"></p>
+        <p id="hours-status" class="status" role="status"></p>
+        <button type="submit">Save hours</button>
+      </form>
+    </section>
+
+    <div class="nav">
+      <button id="continue" type="button" disabled>Continue to dashboard</button>
+    </div>
+    <p id="continue-hint" class="hint">Add at least one course to continue.</p>
+  </main>
+  <script src="/setup.js"></script>
+</body>
+</html>

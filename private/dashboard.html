@@ -10,18 +10,39 @@
   <main>
     <h1>Dashboard</h1>
     <p id="welcome">Loading...</p>
-    <p>Your courses and assignments will appear here.</p>
-    <button id="logout" type="button">Log out</button>
+    <ul id="course-list" class="courses"></ul>
+    <p>Your assignments will appear here.</p>
+    <div class="nav">
+      <a class="button" href="/setup">Edit courses and hours</a>
+      <button id="logout" type="button">Log out</button>
+    </div>
   </main>
   <script>
-    fetch('/api/me')
-      .then((response) => {
-        if (!response.ok) { window.location.href = '/'; return null; }
-        return response.json();
-      })
-      .then((data) => {
-        if (data) document.getElementById('welcome').textContent = 'Logged in as ' + data.user.email;
-      });
+    async function load() {
+      const me = await fetch('/api/me');
+      if (!me.ok) { window.location.href = '/'; return; }
+      const { user } = await me.json();
+      document.getElementById('welcome').textContent = 'Logged in as ' + user.email;
+
+      // New students are guided to add their first course.
+      const response = await fetch('/api/courses');
+      const { courses } = await response.json();
+      if (courses.length === 0) { window.location.href = '/setup'; return; }
+
+      const list = document.getElementById('course-list');
+      for (const course of courses) {
+        const item = document.createElement('li');
+        const swatch = document.createElement('span');
+        swatch.className = 'swatch';
+        swatch.style.background = course.color;
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = course.name;
+        item.append(swatch, name);
+        list.append(item);
+      }
+    }
+    load();
 
     document.getElementById('logout').addEventListener('click', async () => {
       await fetch('/api/logout', { method: 'POST' });

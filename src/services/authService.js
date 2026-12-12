@@ -2,14 +2,9 @@
 // Business rules for accounts: validation, hashing and login checks.
 // It talks to storage only through the repository it is given.
 const bcrypt = require('bcrypt');
+const { AppError } = require('../errors');
 
-class AuthError extends Error {
-  constructor(message, status) {
-    super(message);
-    this.name = 'AuthError';
-    this.status = status;
-  }
-}
+class AuthError extends AppError {}
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
