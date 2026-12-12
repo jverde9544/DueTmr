@@ -5,6 +5,7 @@ const rankingError = document.getElementById('ranking-error');
 const openList = document.getElementById('open-list');
 const doneList = document.getElementById('done-list');
 const openEmpty = document.getElementById('open-empty');
+const planList = document.getElementById('plan');
 const doneEmpty = document.getElementById('done-empty');
 
 // Calls the API. Sends the visitor to the login page if the session ended.
@@ -156,7 +157,68 @@ function doneItem(assignment) {
   return item;
 }
 
-function render({ open, completed }) {
+// ---------- Weekly plan (DUET-6) ----------
+function formatHours(hours) {
+  return `${hours} h`;
+}
+
+// "2026-12-11" is a calendar date, so build it at local midnight; parsing it
+// as UTC could show the previous day in the Americas.
+function dayLabel(isoDate, index) {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  const text = new Date(year, month - 1, day).toLocaleDateString([], {
+    weekday: 'short', month: 'short', day: 'numeric',
+  });
+  if (index === 0) return `Today · ${text}`;
+  if (index === 1) return `Tomorrow · ${text}`;
+  return text;
+}
+
+function planDay(day, index) {
+  const item = document.createElement('li');
+
+  const header = document.createElement('div');
+  header.className = 'day-header';
+  const name = document.createElement('span');
+  name.className = 'day-name';
+  name.textContent = dayLabel(day.date, index);
+  const load = document.createElement('span');
+  load.className = 'day-load';
+  load.textContent = day.availableHours === 0
+    ? 'No study hours'
+    : `${formatHours(day.plannedHours)} of ${formatHours(day.availableHours)} planned`;
+  header.append(name, load);
+  item.append(header);
+
+  if (day.items.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'empty';
+    empty.textContent = day.availableHours === 0 ? 'Day off.' : 'Nothing planned.';
+    item.append(empty);
+    return item;
+  }
+
+  const tasks = document.createElement('ul');
+  for (const task of day.items) {
+    const row = document.createElement('li');
+    const swatch = document.createElement('span');
+    swatch.className = 'swatch';
+    swatch.style.background = task.courseColor;
+    const title = document.createElement('span');
+    title.className = 'task-title';
+    title.textContent = `${task.title} (${task.courseName})`;
+    const hours = document.createElement('span');
+    hours.className = 'task-hours';
+    hours.textContent = formatHours(task.hours);
+    row.append(swatch, title, hours);
+    tasks.append(row);
+  }
+  item.append(tasks);
+  return item;
+}
+
+function render({ open, completed, plan }) {
+  planList.replaceChildren(...plan.map(planDay));
   openList.replaceChildren(...open.map(openItem));
   doneList.replaceChildren(...completed.map(doneItem));
   openEmpty.hidden = open.length > 0;

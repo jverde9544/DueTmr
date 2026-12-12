@@ -128,3 +128,32 @@ describe('ranking through the API', () => {
     expect(response.body.fields.rankingMethod).toBeDefined();
   });
 });
+
+describe('weekly plan through the API', () => {
+  test('the dashboard includes a seven-day plan that updates after progress', async () => {
+    const userRepository = createFakeUserRepository();
+    const courseRepository = createFakeCourseRepository();
+    const app = createApp({ query: async () => {} }, {
+      userRepository,
+      authService: createAuthService(userRepository, { saltRounds: 4 }),
+      courseRepository,
+      assignmentRepository: createFakeAssignmentRepository(courseRepository),
+      now: () => new Date('2026-12-11T12:00:00.000Z'),
+    });
+    const agent = request.agent(app);
+    await agent.post('/api/register').send({ email: 'a@example.com', password: 'secret123' });
+    const courseId = (await agent.post('/api/courses').send({ name: 'Biology' })).body.course.id;
+    const { body } = await agent.post('/api/assignments').send({
+      title: 'Essay', courseId, dueAt: '2026-12-16T23:00:00.000Z', estHours: 5,
+    });
+
+    let { plan } = (await agent.get('/api/dashboard')).body;
+    expect(plan).toHaveLength(7);
+    expect(plan[0]).toMatchObject({ date: '2026-12-11', plannedHours: 2 });
+    expect(plan.reduce((sum, day) => sum + day.plannedHours, 0)).toBe(5);
+
+    await agent.post(`/api/assignments/${body.assignment.id}/progress`).send({ hours: 4 });
+    ({ plan } = (await agent.get('/api/dashboard')).body);
+    expect(plan.reduce((sum, day) => sum + day.plannedHours, 0)).toBe(1);
+  });
+});
