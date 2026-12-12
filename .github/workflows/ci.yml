@@ -1,0 +1,108 @@
+# CI/CD pipeline (DUET-9)
+#
+# On every pull request to main:  install, then run unit AND integration
+#   tests against a real PostgreSQL. If any test fails, the "Tests" check is
+#   red and (with branch protection on) the pull request cannot be merged.
+# On every push to main (a merged pull request): run the same tests again on
+#   the merged code, and only if they pass, tell Render to deploy, then wait
+#   for the new version to report healthy.
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch: # lets you run it by hand from the Actions tab
+
+# A newer push to the same branch cancels the older, now pointless, run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # A throwaway PostgreSQL just for this run. It is deleted afterwards.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: duetmr_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/duetmr_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit and integration tests with coverage
+        run: npm run test:coverage
+
+      - name: Save the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 14
+
+  deploy:
+    name: Deploy to Render
+    needs: test # runs only if every test passed
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://duetmr.onrender.com
+
+    steps:
+      - name: Trigger the Render deploy hook
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::error::The RENDER_DEPLOY_HOOK_URL secret is not set. See README > Deployment."
+            exit 1
+          fi
+          curl --fail --silent --show-error --request POST "$DEPLOY_HOOK" > /dev/null
+          echo "Render accepted the deploy request for ${GITHUB_SHA::7}."
+
+      # Render needs a few minutes to build. Poll /health until the new commit
+      # is live (Render sets RENDER_GIT_COMMIT, which /health reports).
+      - name: Wait for the new version to be healthy
+        run: |
+          for attempt in $(seq 1 30); do
+            body=$(curl --silent --max-time 60 https://duetmr.onrender.com/health || true)
+            echo "Attempt $attempt: $body"
+            if echo "$body" | grep -q "\"commit\":\"${GITHUB_SHA::7}\"" && echo "$body" | grep -q '"database":"connected"'; then
+              echo "Deployed ${GITHUB_SHA::7} and healthy."
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::The new version did not become healthy within 10 minutes. Check the Render logs."
+          exit 1

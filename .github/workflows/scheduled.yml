@@ -1,0 +1,60 @@
+# Scheduled jobs (DUET-8 and DUET-10)
+#
+# Every hour GitHub runs two jobs:
+#   1. Uptime check: calls /health. If the app or its database is down, the
+#      job fails and GitHub emails the repository owner about the failed run.
+#   2. Reminders: calls POST /internal/reminders so students get their 48-hour
+#      deadline emails. The free Render plan sleeps when idle, so the app
+#      cannot run its own timer; this wakes it and runs the job.
+name: Scheduled jobs
+
+on:
+  schedule:
+    - cron: '17 * * * *' # minute 17 of every hour (UTC); avoids the busy :00
+  workflow_dispatch: # run it by hand from the Actions tab
+
+permissions:
+  contents: read
+
+env:
+  APP_URL: https://duetmr.onrender.com
+
+jobs:
+  uptime:
+    name: Uptime check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # A sleeping free instance can take about a minute to wake, so allow
+      # a few slow attempts before calling it an outage.
+      - name: Check /health
+        run: |
+          for attempt in 1 2 3; do
+            body=$(curl --silent --max-time 90 "$APP_URL/health" || true)
+            echo "Attempt $attempt: $body"
+            if echo "$body" | grep -q '"database":"connected"'; then
+              echo "DueTmr is up."
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::DueTmr is down or cannot reach its database: $APP_URL/health"
+          exit 1
+
+  reminders:
+    name: Send deadline reminders
+    needs: uptime
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run the reminder job
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::warning::CRON_SECRET is not set, so reminders are off. See README > Email reminders."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 90 \
+            --request POST --header "Authorization: Bearer $CRON_SECRET" \
+            "$APP_URL/internal/reminders"
