@@ -56,7 +56,13 @@ function createApp(db, options = {}) {
   app.get('/health', async (req, res) => {
     try {
       await db.query('SELECT 1');
-      res.json({ status: 'ok', database: 'connected' });
+      // commit lets the deploy workflow confirm the new version is live.
+      res.json({
+        status: 'ok',
+        database: 'connected',
+        commit: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7),
+        uptimeSeconds: Math.round(process.uptime()),
+      });
     } catch (error) {
       console.error('Health check failed:', error.message);
       res.status(503).json({ status: 'error', database: 'unavailable' });
