@@ -46,6 +46,29 @@ function createUserRepository(db) {
       );
       return result.rows[0] ? result.rows[0].study_hours : null;
     },
+
+    // Preferences are stored as columns; the app uses camelCase names.
+    async getPreferences(id) {
+      const result = await db.query(
+        `SELECT ranking_method AS "rankingMethod", time_zone AS "timeZone"
+         FROM users WHERE id = $1`,
+        [id]
+      );
+      return result.rows[0] || null;
+    },
+
+    // Only the keys that are present are changed (COALESCE keeps the rest).
+    async updatePreferences(id, { rankingMethod, timeZone }) {
+      const result = await db.query(
+        `UPDATE users
+         SET ranking_method = COALESCE($2, ranking_method),
+             time_zone      = COALESCE($3, time_zone)
+         WHERE id = $1
+         RETURNING ranking_method AS "rankingMethod", time_zone AS "timeZone"`,
+        [id, rankingMethod ?? null, timeZone ?? null]
+      );
+      return result.rows[0] || null;
+    },
   };
 }
 

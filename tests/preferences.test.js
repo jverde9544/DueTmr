@@ -1,0 +1,130 @@
+// Preferences: ranking method and time zone (DUET-5), unit and route tests.
+const request = require('supertest');
+const createApp = require('../src/app');
+const createFakeUserRepository = require('./fakeUserRepository');
+const createFakeCourseRepository = require('./fakeCourseRepository');
+const createFakeAssignmentRepository = require('./fakeAssignmentRepository');
+const { createAuthService } = require('../src/services/authService');
+const { createSettingsService, isTimeZone } = require('../src/services/settingsService');
+
+describe('settings service', () => {
+  let service;
+  beforeEach(async () => {
+    const repository = createFakeUserRepository();
+    await repository.create('a@example.com', 'hash');
+    service = createSettingsService(repository);
+  });
+
+  test('new users rank by deadline in UTC and see both methods', async () => {
+    const preferences = await service.getPreferences(1);
+    expect(preferences).toMatchObject({ rankingMethod: 'deadline', timeZone: 'UTC' });
+    expect(preferences.rankingMethods.map((m) => m.key)).toEqual(['deadline', 'balanced']);
+  });
+
+  test('changes the ranking method only', async () => {
+    const saved = await service.updatePreferences(1, { rankingMethod: 'balanced' });
+    expect(saved).toMatchObject({ rankingMethod: 'balanced', timeZone: 'UTC' });
+  });
+
+  test('changes the time zone only', async () => {
+    const saved = await service.updatePreferences(1, { timeZone: 'America/New_York' });
+    expect(saved).toMatchObject({ rankingMethod: 'deadline', timeZone: 'America/New_York' });
+  });
+
+  test.each([
+    ['an unknown method', { rankingMethod: 'random' }, 'rankingMethod'],
+    ['a method that is not a string', { rankingMethod: 5 }, 'rankingMethod'],
+    ['an unknown time zone', { timeZone: 'Mars/Olympus' }, 'timeZone'],
+    ['an empty time zone', { timeZone: '' }, 'timeZone'],
+  ])('rejects %s with a field message', async (_label, body, field) => {
+    await expect(service.updatePreferences(1, body)).rejects.toMatchObject({
+      status: 400, fields: { [field]: expect.any(String) },
+    });
+  });
+
+  test('rejects an empty update', async () => {
+    await expect(service.updatePreferences(1, {})).rejects.toMatchObject({ status: 400 });
+    await expect(service.updatePreferences(1, null)).rejects.toMatchObject({ status: 400 });
+  });
+
+  test('unknown accounts get 404', async () => {
+    await expect(service.getPreferences(99)).rejects.toMatchObject({ status: 404 });
+    await expect(service.updatePreferences(99, { rankingMethod: 'balanced' })).rejects.toMatchObject({ status: 404 });
+  });
+
+  test('recognises real time zones', () => {
+    expect(isTimeZone('Europe/London')).toBe(true);
+    expect(isTimeZone('UTC')).toBe(true);
+    expect(isTimeZone('x'.repeat(100))).toBe(false);
+    expect(isTimeZone(undefined)).toBe(false);
+  });
+});
+
+describe('ranking through the API', () => {
+  function buildApp() {
+    const userRepository = createFakeUserRepository();
+    const courseRepository = createFakeCourseRepository();
+    return createApp({ query: async () => {} }, {
+      userRepository,
+      authService: createAuthService(userRepository, { saltRounds: 4 }),
+      courseRepository,
+      assignmentRepository: createFakeAssignmentRepository(courseRepository),
+      now: () => new Date('2026-12-11T12:00:00.000Z'),
+    });
+  }
+
+  async function setUp() {
+    const agent = request.agent(buildApp());
+    await agent.post('/api/register').send({ email: 'a@example.com', password: 'secret123' });
+    const { body } = await agent.post('/api/courses').send({ name: 'Biology' });
+    const courseId = body.course.id;
+    await agent.post('/api/assignments').send({
+      title: 'Quiz', courseId, dueAt: '2026-12-12T12:00:00.000Z', estHours: 0.5,
+    });
+    await agent.post('/api/assignments').send({
+      title: 'Project', courseId, dueAt: '2026-12-14T12:00:00.000Z', estHours: 12, weight: 30,
+    });
+    return agent;
+  }
+
+  test('preferences require login', async () => {
+    const app = buildApp();
+    expect((await request(app).get('/api/settings/preferences')).status).toBe(401);
+    expect((await request(app).put('/api/settings/preferences').send({ rankingMethod: 'balanced' })).status).toBe(401);
+  });
+
+  test('the list reorders when the method changes, and each item has a reason', async () => {
+    const agent = await setUp();
+    let dashboard = (await agent.get('/api/dashboard')).body;
+    expect(dashboard.rankingMethod).toBe('deadline');
+    expect(dashboard.open.map((a) => [a.rank, a.title])).toEqual([[1, 'Quiz'], [2, 'Project']]);
+    expect(dashboard.open[0].rankReason).toBe('Due in 1 day.');
+
+    const saved = await agent.put('/api/settings/preferences').send({ rankingMethod: 'balanced' });
+    expect(saved.status).toBe(200);
+
+    dashboard = (await agent.get('/api/dashboard')).body;
+    expect(dashboard.rankingMethod).toBe('balanced');
+    expect(dashboard.open.map((a) => a.title)).toEqual(['Project', 'Quiz']);
+    expect(dashboard.open[0].rankReason).toMatch(/worth 30% of the grade/);
+  });
+
+  test('the list reorders when an assignment changes', async () => {
+    const agent = await setUp();
+    await agent.put('/api/settings/preferences').send({ rankingMethod: 'balanced' });
+    const { body } = await agent.get('/api/dashboard');
+    const project = body.open.find((a) => a.title === 'Project');
+
+    // Logging most of the project's hours drops it below the quiz.
+    await agent.post(`/api/assignments/${project.id}/progress`).send({ hours: 11.75 });
+    const after = (await agent.get('/api/dashboard')).body;
+    expect(after.open.map((a) => a.title)).toEqual(['Quiz', 'Project']);
+  });
+
+  test('a bad method returns 400 with a field message', async () => {
+    const agent = await setUp();
+    const response = await agent.put('/api/settings/preferences').send({ rankingMethod: 'coin-flip' });
+    expect(response.status).toBe(400);
+    expect(response.body.fields.rankingMethod).toBeDefined();
+  });
+});

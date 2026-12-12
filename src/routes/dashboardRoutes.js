@@ -1,14 +1,14 @@
-// HTTP layer for the dashboard data: open and completed assignments.
+// HTTP layer for the dashboard data: ranked open work and completed work.
 const express = require('express');
 const handle = require('./handle');
 const { requireAuth } = require('../middleware/requireAuth');
 
-function createDashboardRoutes(assignmentService) {
+function createDashboardRoutes(dashboardService) {
   const router = express.Router();
   router.use(requireAuth);
 
   router.get('/', handle(async (req, res) => {
-    res.json(await assignmentService.dashboard(req.session.userId));
+    res.json(await dashboardService.get(req.session.userId));
   }));
 
   return router;

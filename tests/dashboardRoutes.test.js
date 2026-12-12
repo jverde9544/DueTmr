@@ -71,6 +71,6 @@ test('students cannot change each other\'s progress', async () => {
 
   expect((await bob.agent.post(`/api/assignments/${id}/progress`).send({ hours: 1 })).status).toBe(404);
   expect((await bob.agent.post(`/api/assignments/${id}/complete`)).status).toBe(404);
-  expect((await bob.agent.get('/api/dashboard')).body).toEqual({ open: [], completed: [] });
+  expect((await bob.agent.get('/api/dashboard')).body).toMatchObject({ open: [], completed: [] });
   expect((await alice.agent.get('/api/dashboard')).body.open[0].doneHours).toBe(0);
 });

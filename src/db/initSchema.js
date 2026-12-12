@@ -17,6 +17,11 @@ async function initSchema(db) {
       DEFAULT '{"mon":2,"tue":2,"wed":2,"thu":2,"fri":2,"sat":0,"sun":0}'
   `);
 
+  // Preferences (added for DUET-5): ranking method and the student's time
+  // zone, used to decide which calendar day a due date falls on.
+  await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ranking_method TEXT NOT NULL DEFAULT 'deadline'`);
+  await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS time_zone TEXT NOT NULL DEFAULT 'UTC'`);
+
   await db.query(`
     CREATE TABLE IF NOT EXISTS courses (
       id         SERIAL PRIMARY KEY,
