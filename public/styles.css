@@ -64,3 +64,11 @@ ul.work .log input { width: 90px; }
 ul.work .log button, ul.work .actions button { margin: 0; padding: 8px 12px; font-size: .9rem; }
 ul.work .item-error { color: #b00020; min-height: 1.1em; margin: 6px 0 0; font-size: .9rem; }
 .done-title { text-decoration: line-through; color: #566274; }
+
+/* Ranking (DUET-5) */
+.ranking { margin: 8px 0 4px; }
+.ranking label { margin: 0 0 4px; }
+.ranking .hint { margin: 4px 0 0; font-size: .9rem; }
+.ranking .error { margin-top: 4px; }
+ul.work .rank { font-weight: 700; color: #2457d6; min-width: 2ch; }
+ul.work .reason { font-size: .9rem; margin: 2px 0 6px; color: #1b2430; }

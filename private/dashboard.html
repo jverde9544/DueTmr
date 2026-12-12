@@ -17,7 +17,13 @@
     </div>
 
     <section aria-labelledby="open-title">
-      <h2 id="open-title">Open assignments</h2>
+      <h2 id="open-title">What to work on next</h2>
+      <div class="ranking">
+        <label for="ranking-method">Rank by</label>
+        <select id="ranking-method"></select>
+        <p id="ranking-help" class="hint"></p>
+        <p id="ranking-error" class="error" role="alert"></p>
+      </div>
       <p id="open-empty" class="empty" hidden>
         Nothing open. <a href="/assignments">Add an assignment</a>
       </p>

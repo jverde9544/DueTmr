@@ -1,4 +1,7 @@
-// Dashboard: open work by due date, logging hours, completing and reopening.
+// Dashboard: ranked open work, logging hours, completing and reopening.
+const rankingSelect = document.getElementById('ranking-method');
+const rankingHelp = document.getElementById('ranking-help');
+const rankingError = document.getElementById('ranking-error');
 const openList = document.getElementById('open-list');
 const doneList = document.getElementById('done-list');
 const openEmpty = document.getElementById('open-empty');
@@ -61,10 +64,14 @@ function openItem(assignment) {
 
   const top = document.createElement('div');
   top.className = 'top';
+  const rank = document.createElement('span');
+  rank.className = 'rank';
+  rank.textContent = `#${assignment.rank}`;
+  rank.setAttribute('aria-label', `Priority ${assignment.rank}`);
   const title = document.createElement('span');
   title.className = 'title';
   title.textContent = assignment.title;
-  top.append(title);
+  top.append(rank, title);
   if (assignment.overdue) {
     const tag = document.createElement('span');
     tag.className = 'tag late';
@@ -77,6 +84,11 @@ function openItem(assignment) {
   meta.className = 'meta';
   meta.textContent =
     `Due ${formatDate(assignment.dueAt)} · ${assignment.remainingHours} h left of ${assignment.estHours} h`;
+
+  // Why this item is ranked where it is (DUET-5).
+  const reason = document.createElement('p');
+  reason.className = 'reason';
+  reason.textContent = assignment.rankReason;
 
   const progress = document.createElement('progress');
   progress.max = assignment.estHours;
@@ -112,7 +124,7 @@ function openItem(assignment) {
     perform(errorBox, () => api(`/api/assignments/${assignment.id}/complete`, 'POST')));
   log.append(complete);
 
-  item.append(top, meta, progress, log, errorBox);
+  item.append(top, meta, reason, progress, log, errorBox);
   return item;
 }
 
@@ -156,8 +168,49 @@ async function load() {
   if (ok) render(data);
 }
 
+// ---------- Ranking method (DUET-5) ----------
+let rankingMethods = [];
+
+function showRankingHelp() {
+  const method = rankingMethods.find((m) => m.key === rankingSelect.value);
+  rankingHelp.textContent = method ? method.describe : '';
+}
+
+function renderRankingMethods(preferences) {
+  rankingMethods = preferences.rankingMethods || [];
+  rankingSelect.replaceChildren(...rankingMethods.map((method) => {
+    const option = document.createElement('option');
+    option.value = method.key;
+    option.textContent = method.label;
+    return option;
+  }));
+  rankingSelect.value = preferences.rankingMethod;
+  showRankingHelp();
+}
+
+rankingSelect.addEventListener('change', async () => {
+  rankingError.textContent = '';
+  const { ok, data } = await api('/api/settings/preferences', 'PUT', { rankingMethod: rankingSelect.value });
+  if (!ok) {
+    rankingError.textContent = data.error || 'Could not change the ranking method.';
+    return;
+  }
+  showRankingHelp();
+  await load(); // the list reorders with the new method
+});
+
+// Saves the browser's time zone so due dates land on the right calendar day.
+async function syncTimeZone(preferences) {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (timeZone && timeZone !== preferences.timeZone) {
+    await api('/api/settings/preferences', 'PUT', { timeZone });
+  }
+}
+
 async function start() {
-  const [me, courses] = await Promise.all([api('/api/me'), api('/api/courses')]);
+  const [me, courses, preferences] = await Promise.all([
+    api('/api/me'), api('/api/courses'), api('/api/settings/preferences'),
+  ]);
   if (!me.ok) return;
   document.getElementById('welcome').textContent = 'Logged in as ' + me.data.user.email;
 
@@ -165,6 +218,10 @@ async function start() {
   if ((courses.data.courses || []).length === 0) {
     window.location.href = '/setup';
     return;
+  }
+  if (preferences.ok) {
+    renderRankingMethods(preferences.data.preferences);
+    await syncTimeZone(preferences.data.preferences);
   }
   await load();
 }
