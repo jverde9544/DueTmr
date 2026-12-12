@@ -117,7 +117,7 @@ courseForm.addEventListener('submit', async (event) => {
 });
 
 async function deleteCourse(course) {
-  if (!window.confirm(`Delete "${course.name}"? This cannot be undone.`)) return;
+  if (!window.confirm(`Delete "${course.name}" and all of its assignments? This cannot be undone.`)) return;
   const { ok, data } = await api(`/api/courses/${course.id}`, 'DELETE');
   if (!ok) {
     courseError.textContent = data.error || 'Could not delete the course.';

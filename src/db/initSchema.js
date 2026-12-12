@@ -32,6 +32,23 @@ async function initSchema(db) {
     CREATE UNIQUE INDEX IF NOT EXISTS courses_user_name_idx
       ON courses (user_id, lower(name))
   `);
+
+  // Assignments belong to a course. Deleting a course deletes its assignments.
+  // done_hours and completed_at are used by the dashboard (DUET-4).
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS assignments (
+      id           SERIAL PRIMARY KEY,
+      course_id    INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+      title        TEXT NOT NULL,
+      due_at       TIMESTAMPTZ NOT NULL,
+      est_hours    DOUBLE PRECISION NOT NULL CHECK (est_hours > 0),
+      done_hours   DOUBLE PRECISION NOT NULL DEFAULT 0,
+      weight       DOUBLE PRECISION CHECK (weight >= 0 AND weight <= 100),
+      completed_at TIMESTAMPTZ,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await db.query('CREATE INDEX IF NOT EXISTS assignments_course_idx ON assignments (course_id)');
 }
 
 module.exports = initSchema;

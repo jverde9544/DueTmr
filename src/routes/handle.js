@@ -8,7 +8,9 @@ function handle(action) {
       await action(req, res);
     } catch (error) {
       if (error instanceof AppError) {
-        return res.status(error.status).json({ error: error.message });
+        const body = { error: error.message };
+        if (error.fields) body.fields = error.fields;
+        return res.status(error.status).json(body);
       }
       console.error('Unexpected error:', error);
       res.status(500).json({ error: 'Something went wrong. Please try again.' });

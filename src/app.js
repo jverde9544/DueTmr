@@ -11,6 +11,9 @@ const { createCourseService } = require('./services/courseService');
 const createCourseRoutes = require('./routes/courseRoutes');
 const { createSettingsService } = require('./services/settingsService');
 const createSettingsRoutes = require('./routes/settingsRoutes');
+const createAssignmentRepository = require('./repositories/assignmentRepository');
+const { createAssignmentService } = require('./services/assignmentService');
+const createAssignmentRoutes = require('./routes/assignmentRoutes');
 const { requireAuthPage } = require('./middleware/requireAuth');
 
 function createApp(db, options = {}) {
@@ -19,6 +22,8 @@ function createApp(db, options = {}) {
   const courseRepository = options.courseRepository || createCourseRepository(db);
   const courseService = createCourseService(courseRepository);
   const settingsService = createSettingsService(userRepository);
+  const assignmentRepository = options.assignmentRepository || createAssignmentRepository(db);
+  const assignmentService = createAssignmentService(assignmentRepository);
 
   const app = express();
   app.set('trust proxy', 1); // Render sits behind a proxy that handles HTTPS
@@ -49,6 +54,7 @@ function createApp(db, options = {}) {
   app.use('/api', createAuthRoutes(authService));
   app.use('/api/courses', createCourseRoutes(courseService));
   app.use('/api/settings', createSettingsRoutes(settingsService));
+  app.use('/api/assignments', createAssignmentRoutes(assignmentService));
 
   // Private page: only served to logged-in users.
   app.get('/dashboard', requireAuthPage, (req, res) => {
@@ -57,6 +63,10 @@ function createApp(db, options = {}) {
 
   app.get('/setup', requireAuthPage, (req, res) => {
     res.sendFile(path.join(__dirname, '..', 'private', 'setup.html'));
+  });
+
+  app.get('/assignments', requireAuthPage, (req, res) => {
+    res.sendFile(path.join(__dirname, '..', 'private', 'assignments.html'));
   });
 
   return app;
