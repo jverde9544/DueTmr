@@ -4,6 +4,7 @@
 const crypto = require('crypto');
 const express = require('express');
 const handle = require('./handle');
+const logger = require('../logger');
 
 // Compares secrets in constant time so response timing does not leak how
 // much of a guess was right. Hashing first makes both sides the same length.
@@ -26,7 +27,7 @@ function createInternalRoutes(reminderService, { cronSecret } = {}) {
 
   router.post('/reminders', handle(async (req, res) => {
     const summary = await reminderService.sendDueReminders();
-    console.log('Reminder job finished:', JSON.stringify(summary));
+    logger.info('Reminder job finished', summary);
     res.json(summary);
   }));
 

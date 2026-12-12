@@ -10,19 +10,7 @@ const warningsBox = document.getElementById('warnings');
 const warningList = document.getElementById('warning-list');
 const doneEmpty = document.getElementById('done-empty');
 
-// Calls the API. Sends the visitor to the login page if the session ended.
-async function api(path, method = 'GET', body) {
-  const response = await fetch(path, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (response.status === 401) {
-    window.location.href = '/';
-    return { ok: false, data: {} };
-  }
-  return { ok: response.ok, data: await response.json() };
-}
+// api() comes from /api.js, loaded before this script.
 
 function formatDate(iso) {
   return new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
@@ -252,8 +240,11 @@ function render({ open, completed, plan, warnings }) {
   doneEmpty.hidden = completed.length > 0;
 }
 
+const loadError = document.getElementById('load-error');
+
 async function load() {
   const { ok, data } = await api('/api/dashboard');
+  loadError.textContent = ok ? '' : data.error || '';
   if (ok) render(data);
 }
 
@@ -300,7 +291,11 @@ async function start() {
   const [me, courses, preferences] = await Promise.all([
     api('/api/me'), api('/api/courses'), api('/api/settings/preferences'),
   ]);
-  if (!me.ok) return;
+  if (!me.ok) {
+    document.getElementById('welcome').textContent = '';
+    loadError.textContent = me.data.error || '';
+    return;
+  }
   document.getElementById('welcome').textContent = 'Logged in as ' + me.data.user.email;
 
   // New students are guided to add their first course.

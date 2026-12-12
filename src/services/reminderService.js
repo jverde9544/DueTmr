@@ -9,6 +9,8 @@
 // A timer inside the server would not work on the free hosting plan, because
 // the server sleeps when nobody is using it.
 
+const defaultLogger = require('../logger');
+
 const REMINDER_WINDOW_HOURS = 48;
 const HOUR = 60 * 60 * 1000;
 
@@ -52,7 +54,7 @@ function groupByUser(rows) {
 function createReminderService(reminderRepository, mailer, {
   now = () => new Date(),
   appUrl,
-  logger = console,
+  logger = defaultLogger,
 } = {}) {
   appUrl = (appUrl || 'http://localhost:3000').replace(/\/$/, '');
   return {
@@ -77,7 +79,7 @@ function createReminderService(reminderRepository, mailer, {
           summary.assignmentsReminded += toSend.length;
         } catch (error) {
           summary.failures += 1;
-          logger.error('Reminder email failed:', error.message);
+          logger.error('Reminder email failed', { error: error.message });
           await reminderRepository.release(toSend.map((a) => a.id));
         }
       }

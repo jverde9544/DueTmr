@@ -4,6 +4,10 @@ const PgSession = require('connect-pg-simple')(session);
 const createApp = require('./app');
 const db = require('./db');
 const initSchema = require('./db/initSchema');
+const logger = require('./logger');
+
+// Anything that slips past every handler is still logged (DUET-10).
+process.on('unhandledRejection', (reason) => logger.error('Unhandled promise rejection', { error: reason }));
 
 async function start() {
   if (!process.env.SESSION_SECRET) {
@@ -22,10 +26,10 @@ async function start() {
   });
 
   const port = process.env.PORT || 3000;
-  app.listen(port, () => console.log(`DueTmr running at http://localhost:${port}`));
+  app.listen(port, () => logger.info(`DueTmr running at http://localhost:${port}`));
 }
 
 start().catch((error) => {
-  console.error('Failed to start:', error.message);
+  logger.error(`Failed to start: ${error.message}`);
   process.exit(1);
 });

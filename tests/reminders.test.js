@@ -114,7 +114,7 @@ describe('when sending fails', () => {
     expect(sent.map((m) => m.to)).toEqual(['bob@example.com']);
     expect(repository.rows[0].reminderSentAt).toBeNull(); // Alice will be retried
     expect(repository.rows[1].reminderSentAt).not.toBeNull();
-    expect(logger.error).toHaveBeenCalledWith('Reminder email failed:', 'provider down');
+    expect(logger.error).toHaveBeenCalledWith('Reminder email failed', { error: 'provider down' });
   });
 
   test('work already claimed by another run is skipped', async () => {
